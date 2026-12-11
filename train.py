@@ -27,10 +27,10 @@ from sklearn.tree import DecisionTreeClassifier
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent
 
-# Feature sets. "assignment" = the 12 columns picked in the original course notebook.
+# Feature sets. "tree_benchmark" = the 12 columns used in the initial tree benchmark.
 # "app" uses monthly spend (easy to enter in the app) instead of lifetime totals.
 FEATURE_SETS = {
-    "assignment": ["tenure", "age", "address", "employ", "equip", "callcard", "internet",
+    "tree_benchmark": ["tenure", "age", "address", "employ", "equip", "callcard", "internet",
                    "equipmon", "longten", "cardten", "custcat", "ebill"],
     "app": ["tenure", "age", "address", "employ", "income", "longmon", "cardmon", "equipmon",
             "equip", "callcard", "internet", "ebill", "custcat"],
@@ -102,7 +102,7 @@ def best_threshold(pipe, X, y, offer_cost, churn_value, save_rate, repeats=5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=str(ROOT / "data" / "CutomerChurnData.csv"))
+    ap.add_argument("--data", default=str(ROOT / "CutomerChurnData.csv"))
     ap.add_argument("--offer-cost", type=float, default=50, help="cost of one retention offer ($)")
     ap.add_argument("--churn-value", type=float, default=500, help="value of keeping a customer ($)")
     ap.add_argument("--save-rate", type=float, default=0.3, help="share of contacted churners who stay")
@@ -111,7 +111,7 @@ def main():
 
     raw, df = load(a.data)
     y = (df["churn"] == "Y").astype(int)
-    for d in ("reports", "models", "data"):
+    for d in ("reports", "models"):
         (ROOT / d).mkdir(exist_ok=True)
 
     table = None
@@ -156,7 +156,7 @@ def main():
 
     # Figures
     if table is not None:
-        t = table[table.feature_set == "assignment"].set_index("model")[["roc_auc", "average_precision"]]
+        t = table[table.feature_set == "tree_benchmark"].set_index("model")[["roc_auc", "average_precision"]]
         ax = t.plot.barh(figsize=(8, 4.5)); ax.axvline(y.mean(), color="gray", ls="--", lw=1)
         ax.set_title("Cross-validated performance (500 unique customers)")
         ax.set_xlabel("score (dashed = PR-AUC of a no-skill model)"); ax.legend(["ROC-AUC", "PR-AUC"])

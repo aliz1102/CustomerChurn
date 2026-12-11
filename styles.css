@@ -79,3 +79,8 @@ summary { font-weight:700; cursor:pointer; }
   .kpis { gap:6px; }
   .kpi { padding:8px; }
 }
+
+nav a.nav-action { padding:6px 10px; border-radius:7px; background:#a5ead3; color:var(--deep); font-weight:750; white-space:nowrap; }
+.data-link { display:inline-block; margin-top:10px; color:var(--teal); font-weight:650; }
+@media (max-width:420px) { nav { flex-wrap:wrap; justify-content:flex-end; } }
+

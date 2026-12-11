@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,7 +15,7 @@
   <div class="shell top-inner">
     <a class="brand" href="#overview"><span class="mark" aria-hidden="true">↘</span> Telecom Churn</a>
     <nav aria-label="Dashboard sections">
-      <a href="#overview">Overview</a><a href="#campaign">Campaign</a><a href="#models">Models</a>
+      <a href="#overview">Overview</a><a href="#campaign">Campaign</a><a href="#models">Models</a><a class="nav-action" href="workspace.html">Use your data</a>
     </nav>
   </div>
 </header>
@@ -59,7 +59,7 @@
   <section class="card models" id="models" aria-labelledby="models-title">
     <div class="card-head"><div><h2 id="models-title">Model comparison</h2>
       <p>Five repeats of stratified five-fold cross-validation on 500 distinct records.</p></div>
-      <label class="compact" for="features">Feature set<select id="features"><option value="app">Dashboard features</option><option value="assignment">Assignment features</option></select></label>
+      <label class="compact" for="features">Feature set<select id="features"><option value="app">Dashboard features</option><option value="tree_benchmark">Tree benchmark features</option></select></label>
     </div>
     <div class="table-wrap"><table aria-label="Cross-validation results sorted by average precision">
       <thead><tr><th scope="col">Model</th><th scope="col">Avg. precision</th><th scope="col">ROC AUC</th><th scope="col">Churn recall</th><th scope="col">Churn precision</th></tr></thead>
@@ -68,13 +68,14 @@
     <p class="subtle" id="model-note"></p>
   </section>
   <details class="card methods">
-    <summary>Data and methodology</summary>
-    <p>The IS 470/570 course file has 1,000 rows. Matching on all fields except customer ID leaves 500 distinct records, including 129 with churn. The charts use these aggregate figures. Cohort differences are descriptive and can reflect other differences between customers.</p>
-    <p>The original assignment compared three decision-tree depths. The follow-up analysis added logistic regression and ensemble models and removed duplicate records before validation. Recall and precision in the comparison table use the default 0.50 cutoff. The campaign uses the reported 0.59 cutoff and one out-of-fold result, where each scored record belonged to a validation fold.</p>
+    <summary>Data and methodology</summary><a class="data-link" href="CutomerChurnData.csv" download>Download the original benchmark CSV</a>
+    <p>The benchmark file has 1,000 rows. Matching on all fields except customer ID leaves 500 distinct records, including 129 with churn. The charts use these aggregate figures. Cohort differences are descriptive and can reflect other differences between customers.</p>
+    <p>The initial benchmark compared three decision-tree depths. The follow-up analysis added logistic regression and ensemble models and removed duplicate records before validation. Recall and precision in the comparison table use the default 0.50 cutoff. The campaign uses the reported 0.59 cutoff and one out-of-fold result, where each scored record belonged to a validation fold.</p>
     <p>There is no external or time-based validation. The ranking score is uncalibrated, and the effect of an offer was assumed for the simulation.</p>
   </details>
   <noscript><p>Enable JavaScript to use the filters and campaign simulator.</p></noscript>
 </main>
-<footer class="shell footer"><span>Alice Nguyen</span><span>IS 470/570 portfolio project</span></footer>
+<footer class="shell footer"><span>Alice Nguyen</span><span>Telecom retention analytics</span></footer>
 </body>
 </html>
+
