@@ -1,0 +1,68 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Dataset Builder | Telecom Churn</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="builder.css">
+<script defer src="csv-tools.js"></script>
+<script defer src="builder.js"></script>
+</head>
+<body>
+<header class="top"><div class="shell top-inner">
+  <a class="brand" href="index.html"><span class="mark" aria-hidden="true">↘</span> Telecom Churn</a>
+  <nav aria-label="Site"><a href="index.html">Benchmark</a><a aria-current="page" href="builder.html">Dataset builder</a><a href="workspace.html">Planner</a></nav>
+</div></header>
+<main class="shell">
+  <section class="intro"><div><p class="eyebrow">CUSTOMER DATA</p><h1>Build a customer dataset</h1>
+  <p class="lede">Enter customers one at a time, import a CSV, or load the benchmark. Filter your records before planning outreach.</p></div></section>
+  <section class="card import" aria-labelledby="start-title">
+    <div class="card-head"><div><h2 id="start-title">Start with your data</h2>
+    <p>Records stay in this tab. Download a copy to save your work before leaving.</p></div>
+    <a href="CutomerChurnData.csv" download>Original benchmark CSV</a></div>
+    <div class="import-controls">
+      <label for="builder-import">Import matching CSV<input id="builder-import" type="file" accept=".csv,text/csv"></label>
+      <button type="button" id="template" class="secondary">Download CSV template</button>
+      <button type="button" id="benchmark" class="secondary">Load benchmark sample</button>
+    </div>
+    <p id="import-status" role="status"></p>
+  </section>
+  <div class="layout builder-layout">
+    <section class="card" aria-labelledby="entry-title">
+      <h2 id="entry-title">Add a customer</h2>
+      <p>Customer ID is required. Leave fields blank when you don’t have the information.</p>
+      <form id="customer-form">
+        <div class="entry-fields" id="entry-fields"></div>
+        <div class="entry-actions"><button type="submit" id="save-customer" class="primary">Add customer</button>
+        <button type="button" id="cancel-edit" class="secondary" hidden>Cancel edit</button></div>
+        <p id="entry-status" role="status"></p>
+      </form>
+    </section>
+    <section class="card guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">What each field does</h2>
+      <p>For CSV imports, use the names shown below. Column order can vary. Only <code>customer_id</code> is required.</p>
+      <dl id="field-guide"></dl>
+    </section>
+  </div>
+  <section class="card dataset-panel" aria-labelledby="dataset-title">
+    <div class="card-head"><div><h2 id="dataset-title">Customer records</h2><p id="record-count" aria-live="polite"></p></div>
+      <div class="table-actions"><button type="button" id="clear-records" class="secondary">Clear all</button><button type="button" id="export-all" class="secondary">Download all</button>
+        <button type="button" id="export-filtered" class="secondary">Download filtered</button>
+        <button type="button" id="send-to-planner" class="primary">Plan for filtered records</button></div>
+    </div>
+    <div id="filter-fields" class="filter-fields"></div>
+    <p id="table-status" role="status"></p>
+    <div class="table-wrap" id="dataset-table" hidden><table aria-label="Customers matching the filters">
+      <thead><tr id="table-head"></tr></thead><tbody id="customer-rows"></tbody>
+    </table></div>
+    <div class="pagination" id="pagination" hidden><button type="button" class="secondary" id="previous-page">Previous</button>
+      <span id="page-number"></span><button type="button" class="secondary" id="next-page">Next</button></div>
+  </section>
+  <noscript><p>Enable JavaScript to enter, filter, or export customer records.</p></noscript>
+</main>
+<footer class="shell footer"><span>Alice Nguyen</span><a href="workspace.html">Retention planner</a></footer>
+</body>
+</html>
+

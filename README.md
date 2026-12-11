@@ -1,12 +1,29 @@
 ﻿# CustomerChurn
 
-[Open the benchmark dashboard](https://aliz1102.github.io/CustomerChurn/) · [Use your data](https://aliz1102.github.io/CustomerChurn/workspace.html) · [Download the original benchmark CSV](CutomerChurnData.csv)
+[Open the benchmark dashboard](https://aliz1102.github.io/CustomerChurn/) · [Dataset builder](https://aliz1102.github.io/CustomerChurn/builder.html) · [Retention planner](https://aliz1102.github.io/CustomerChurn/workspace.html) · [Download the original benchmark CSV](CutomerChurnData.csv)
 
 An interactive churn analysis and retention planning tool by Alice Nguyen.
 
+## Build a customer dataset
+
+Open **Dataset builder** to enter, edit, or remove customer records, download a CSV template, or load the 500 distinct benchmark records into the preset fields. The original benchmark CSV is also available separately.
+
+| Preset CSV header | Purpose |
+| --- | --- |
+| customer_id | Required unique account identifier. |
+| region | Market or territory filter. |
+| tenure_months | Whole months since signup, used in tenure filters. |
+| segment | Plan, tier, or other customer grouping. |
+| internet_service | Yes/no internet enrollment. |
+| electronic_billing | Yes/no electronic billing enrollment. |
+| churn | Observed yes/no churn outcome for historical analysis. |
+| risk_score | Existing 0–1 score or a percentage such as 65%, used for ranking. |
+
+CSV columns can be in any order. Only customer ID is required. Download all rows or just the filtered rows. Choose **Plan for filtered records** to pass the subset to the retention planner. Customer data stays in your browser.
+
 ## Plan a campaign with your own data
 
-Open **Use your data** and upload a UTF-8, comma-separated CSV with headers and one row per account. The file stays in the current browser tab. Try the built-in example to explore the planner before uploading a file.
+Open **Retention planner** and upload a UTF-8, comma-separated CSV with headers and one row per account. The file stays in the current browser tab. Try the built-in example to explore the planner before uploading a file.
 
 | Column role | How the planner uses it |
 | --- | --- |
@@ -35,4 +52,5 @@ python train.py --data '.\CutomerChurnData.csv'
 ~~~
 
 The benchmark has no temporal split or independent external validation. Cohort differences are descriptive. Campaign projections depend on the assumptions entered, including the share of customers the offer would save.
+
 

@@ -28,92 +28,17 @@ let contacts = [];
 let loadNumber = 0;
 let targetMapping = null;
 
-function parseCsv(input) {
-  const source = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-  const records = [];
-  let cells = [];
-  let value = "";
-  let state = "start";
-  let line = 1;
-  let recordLine = 1;
-
-  function finishCell() {
-    cells.push(value.trim());
-    value = "";
-    state = "start";
-  }
-
-  function finishRecord() {
-    finishCell();
-    if (cells.length > 1 || cells[0] !== "") {
-      records.push({values: cells, line: recordLine});
-      if (records.length > 50_001) throw new Error("Use a CSV with at most 50,000 data rows.");
-    }
-    cells = [];
-    recordLine = line + 1;
-  }
-
-  for (let i = 0; i < source.length; i += 1) {
-    const char = source[i];
-    if (state === "quoted") {
-      if (char === '"' && source[i + 1] === '"') {
-        value += '"';
-        i += 1;
-      } else if (char === '"') {
-        state = "closed";
-      } else {
-        value += char;
-      }
-    } else if (char === ",") {
-      finishCell();
-    } else if (char === "\n") {
-      finishRecord();
-    } else if (char === '"' && state === "start") {
-      state = "quoted";
-    } else if (char === '"' || state === "closed") {
-      throw new Error("Check the quotation marks on CSV line " + line + ".");
-    } else {
-      state = "plain";
-      value += char;
-    }
-    if (char === "\n") line += 1;
-  }
-
-  if (state === "quoted") throw new Error("A quoted field is unfinished on CSV line " + recordLine + ".");
-  finishRecord();
-  if (records.length < 2) throw new Error("Include a header and at least one account row.");
-  const headers = records.shift().values;
-  if (headers.some((header) => header === "") ||
-      new Set(headers.map((header) => header.toLowerCase())).size !== headers.length) {
-    throw new Error("Give each column a unique, nonempty header.");
-  }
-  if (headers.length > 250) throw new Error("Use a CSV with at most 250 columns.");
-  const inconsistent = records.find((record) => record.values.length !== headers.length);
-  if (inconsistent) throw new Error("CSV line " + inconsistent.line + " has a different column count from the header.");
-  return {headers, records};
-}
-
-function outcomeValue(value) {
-  const flag = value?.toLowerCase();
-  if (["yes", "y", "true", "1", "churned", "churn"].includes(flag)) return 1;
-  if (["no", "n", "false", "0", "retained", "stayed"].includes(flag)) return 0;
-  return null;
-}
-
-function scoreValue(value) {
-  if (!value || !/^(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(value)) return null;
-  const score = value.endsWith("%") ? Number(value.slice(0, -1)) / 100 : Number(value);
-  return score <= 1 ? score : null;
-}
-
 function setDataset(payload, name, isExample = false) {
   dataset = payload;
   for (const [id, names] of Object.entries(aliases)) {
     const field = el(id);
     field.replaceChildren(new Option("None", ""));
     payload.headers.forEach((header, index) => field.add(new Option(header, String(index))));
-    const match = payload.headers.findIndex((header) => names.includes(header.toLowerCase().replace(/[^a-z0-9]/g, "")));
-    field.value = match < 0 ? "" : String(match);
+    const simplified = payload.headers.map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    const match = names.map((name) => simplified.indexOf(name)).find((index) =>
+      index >= 0 && payload.records.some((row) => id === "risk"
+        ? scoreValue(row.values[index]) !== null : Boolean(row.values[index])));
+    field.value = match === undefined ? "" : String(match);
   }
   targetMapping = null;
   el("basis").value = isExample ? "observed" : "manual";
@@ -336,23 +261,25 @@ function render() {
   el("download").disabled = contacts.length === 0;
 }
 
-function csvCell(value) {
-  let safe = String(value);
-  if (/^\s*[=+@-]/.test(safe)) safe = "'" + safe;
-  return '"' + safe.replace(/"/g, '""') + '"';
-}
-
 el("download").addEventListener("click", () => {
   if (!contacts.length) return;
-  const lines = contacts.map((row) => [row.line, row.id, row.score ?? "", row.segment ?? ""].map(csvCell).join(","));
-  const blob = new Blob(["\uFEFF", "source_line,account_id,risk_score,segment\r\n", lines.join("\r\n"), "\r\n"],
-    {type: "text/csv;charset=utf-8"});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "retention-contacts.csv";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const rows = contacts.map((row) => [row.line, row.id, row.score ?? "", row.segment ?? ""]);
+  downloadCsv("retention-contacts.csv", ["source_line", "account_id", "risk_score", "segment"], rows);
 });
+
+function useBuilderRecords() {
+  if (new URLSearchParams(window.location.search).get("source") !== "builder") return;
+  try {
+    const handoff = JSON.parse(sessionStorage.getItem("retention-builder-handoff"));
+    if (!handoff?.selected) return;
+    const selected = new Set(handoff.selected);
+    const records = handoff.rows.filter((row) => selected.has(row[0])).map((values, index) => ({values, line: index + 2}));
+    if (!records.length) return;
+    sessionStorage.setItem("retention-builder-handoff", JSON.stringify({headers: handoff.headers, rows: handoff.rows}));
+    setDataset({headers: handoff.headers, records}, "Dataset builder selection");
+  } catch {
+    text("status", "Open a CSV or return to the dataset builder to continue.");
+  }
+}
+useBuilderRecords();
+
