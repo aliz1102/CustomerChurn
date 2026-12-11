@@ -1,0 +1,80 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore telecom churn by cohort and model a retention campaign using course data.">
+<title>Telecom Churn | Alice Nguyen</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="cohorts.js"></script>
+<script defer src="model-results.js"></script>
+<script defer src="dashboard.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="shell top-inner">
+    <a class="brand" href="#overview"><span class="mark" aria-hidden="true">↘</span> Telecom Churn</a>
+    <nav aria-label="Dashboard sections">
+      <a href="#overview">Overview</a><a href="#campaign">Campaign</a><a href="#models">Models</a>
+    </nav>
+  </div>
+</header>
+<main class="shell" id="overview">
+  <section class="intro" aria-labelledby="title">
+    <div><p class="eyebrow">CUSTOMER RETENTION ANALYSIS</p><h1 id="title">Where is churn highest?</h1>
+    <p class="lede">Explore churn across customer cohorts and estimate the value of a targeted retention campaign.</p></div>
+    <label for="region">Customer region<select id="region"><option value="all">All regions</option></select></label>
+  </section>
+  <section class="kpis" aria-label="Cohort metrics" aria-live="polite">
+    <article class="kpi"><p>Customer records</p><strong id="total">…</strong><small id="denominator">Deduplicated cohort</small></article>
+    <article class="kpi emphasis"><p>Observed churn rate</p><strong id="rate">…</strong><small id="churn-count"></small></article>
+    <article class="kpi"><p>Average tenure</p><strong id="mean-tenure">…</strong><small>Months with service</small></article>
+  </section>
+  <div class="layout">
+    <section class="card" aria-labelledby="segment-title">
+      <div class="card-head"><div><h2 id="segment-title">Churn by cohort</h2><p>Observed churn rate and customer count</p></div>
+        <label class="compact" for="dimension">Group by<select id="dimension">
+          <option value="tenure">Tenure</option><option value="internet">Internet service</option>
+          <option value="ebill">Billing method</option><option value="custcat">Customer category</option>
+        </select></label></div>
+      <div class="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <ul class="bars" id="segments" aria-live="polite"></ul>
+      <p class="takeaway" id="takeaway"></p>
+    </section>
+    <section class="card campaign" id="campaign" aria-labelledby="campaign-title">
+      <h2 id="campaign-title">Campaign simulator</h2>
+      <p>Uses all 500 evaluation records at the published <strong id="cutoff"></strong> risk-score cutoff.</p>
+      <form id="assumptions">
+        <label for="cost">Cost per offer ($)<input id="cost" type="number" min="0" max="1000000" step="0.01" value="50" required></label>
+        <label for="value">Value per customer saved ($)<input id="value" type="number" min="0" max="1000000" step="0.01" value="500" required></label>
+        <label class="save" for="save">Share of contacted churners saved <output id="save-label" for="save">30%</output><input id="save" type="range" min="0" max="100" value="30"></label>
+      </form>
+      <div class="result" aria-live="polite">
+        <span>Estimated net value</span><strong id="net"></strong>
+        <small id="campaign-detail"></small>
+      </div>
+      <p class="subtle">Illustrative estimate vs. no campaign. Assumes every flagged customer receives an offer.</p>
+    </section>
+  </div>
+  <section class="card models" id="models" aria-labelledby="models-title">
+    <div class="card-head"><div><h2 id="models-title">Model comparison</h2>
+      <p>Five repeats of stratified five-fold cross-validation on 500 distinct records.</p></div>
+      <label class="compact" for="features">Feature set<select id="features"><option value="app">Dashboard features</option><option value="assignment">Assignment features</option></select></label>
+    </div>
+    <div class="table-wrap"><table aria-label="Cross-validation results sorted by average precision">
+      <thead><tr><th scope="col">Model</th><th scope="col">Avg. precision</th><th scope="col">ROC AUC</th><th scope="col">Churn recall</th><th scope="col">Churn precision</th></tr></thead>
+      <tbody id="model-rows"></tbody>
+    </table></div>
+    <p class="subtle" id="model-note"></p>
+  </section>
+  <details class="card methods">
+    <summary>Data and methodology</summary>
+    <p>The IS 470/570 course file has 1,000 rows. Matching on all fields except customer ID leaves 500 distinct records, including 129 with churn. The charts use these aggregate figures. Cohort differences are descriptive and can reflect other differences between customers.</p>
+    <p>The original assignment compared three decision-tree depths. The follow-up analysis added logistic regression and ensemble models and removed duplicate records before validation. Recall and precision in the comparison table use the default 0.50 cutoff. The campaign uses the reported 0.59 cutoff and one out-of-fold result, where each scored record belonged to a validation fold.</p>
+    <p>There is no external or time-based validation. The ranking score is uncalibrated, and the effect of an offer was assumed for the simulation.</p>
+  </details>
+  <noscript><p>Enable JavaScript to use the filters and campaign simulator.</p></noscript>
+</main>
+<footer class="shell footer"><span>Alice Nguyen</span><span>IS 470/570 portfolio project</span></footer>
+</body>
+</html>
