@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="workspace.css">
 <script defer src="csv-tools.js"></script>
+<script defer src="risk-model.js"></script>
+<script defer src="risk-score.js"></script>
 <script defer src="workspace.js"></script>
 </head>
 <body>
@@ -16,7 +18,7 @@
 </div></header>
 <main class="shell">
   <section class="intro"><div><p class="eyebrow">RETENTION PLANNER</p><h1>Plan a retention campaign</h1>
-  <p class="lede">Explore your customer data, estimate campaign value, and export a contact list.</p></div></section>
+  <p class="lede">Rank your customer accounts, estimate campaign value, and export a contact list.</p></div></section>
   <section class="card import" aria-labelledby="file-title">
     <div><h2 id="file-title">Customer data</h2>
       <p>Upload a UTF-8 CSV with one row per account and column headers. Your data stays in this browser tab.</p></div>
@@ -36,7 +38,7 @@
         <label>Risk score<select id="risk"></select></label>
         <label>Segment<select id="segment"></select></label>
       </div>
-      <p class="subtle">All mappings are optional. Churn accepts yes/no, true/false, churned/retained, or 1/0. Scores use 0–1 or percentages written with a % sign. This tool uses the scores you supply.</p>
+      <p class="subtle">All mappings are optional. Churn accepts yes/no, true/false, churned/retained, or 1/0. The benchmark model can rank accounts from recognized tenure, region, plan, internet, or electronic billing columns. You can also map your own scores (0–1 or a percentage with %). <a href="builder.html">View preset fields</a>.</p>
       <p id="mapping-error" role="status"></p>
     </section>
     <div id="results">
@@ -50,7 +52,7 @@
           <h2 id="planner-title">Set campaign assumptions</h2>
           <form id="campaign-form">
             <div class="field-grid">
-              <label>Target segment<select id="target-segment"></select></label><label>Minimum risk score (%)<input id="cutoff" type="number" min="0" max="100" step="0.1" value="50" required></label>
+              <label>Target segment<select id="target-segment"></select></label><label>Minimum risk score (0–100)<input id="cutoff" type="number" min="0" max="100" step="0.1" value="50" required></label>
               <label>Maximum contacts<input id="limit" type="number" min="0" step="1" placeholder="No cap"></label>
               <label>Cost per contact ($)<input id="offer-cost" type="number" min="0" max="1000000" step="0.01" value="50" required></label>
               <label>Value per customer saved ($)<input id="customer-value" type="number" min="0" max="1000000" step="0.01" value="500" required></label>
@@ -78,6 +80,14 @@
           <button type="button" id="download" class="primary">Download contact list</button>
         </section>
       </div>
+      <section class="card models" aria-labelledby="rank-title">
+        <h2 id="rank-title">Highest-risk accounts</h2>
+        <p id="rank-note">Choose a risk source to rank accounts.</p>
+        <div class="table-wrap" id="rank-table" hidden><table aria-label="Highest-risk accounts in selected scope">
+          <thead><tr><th scope="col">Account</th><th scope="col">Segment</th><th scope="col">Risk score</th><th scope="col">Selected for outreach</th></tr></thead>
+          <tbody id="rank-rows"></tbody>
+        </table></div>
+      </section>
       <section class="card models" aria-labelledby="groups-title">
         <h2 id="groups-title">Churn and outreach by segment</h2>
         <p id="groups-note">Choose a segment column for a breakdown.</p>
@@ -92,5 +102,6 @@
 <footer class="shell footer"><span>Alice Nguyen</span><a href="index.html">Benchmark dashboard</a></footer>
 </body>
 </html>
+
 
 

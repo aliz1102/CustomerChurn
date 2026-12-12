@@ -1,4 +1,9 @@
-﻿.builder-layout { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:start; }
+﻿.risk-preview { margin-top:12px; }
+.risk-preview strong { font-size:1.35rem; }
+.risk-method { margin-top:12px; }
+.risk-method summary { color:var(--teal); font-size:.83rem; }
+.risk-sort { max-width:205px; margin-top:10px; }
+.builder-layout { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:start; }
 #customer-form { display:block; margin-bottom:0; }
 .entry-fields,.filter-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .filter-fields { grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:16px; }

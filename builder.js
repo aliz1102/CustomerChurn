@@ -3,15 +3,15 @@
 const $ = (id) => document.getElementById(id);
 const fields = [
   {key: "customer_id", label: "Customer ID", source: "cust_id", help: "A unique customer or account reference. Used to identify rows and exports."},
-  {key: "region", label: "Region", source: "region", help: "A market, territory, or location code. Used to filter customer groups."},
+  {key: "region", label: "Region", source: "region", help: "Any market code works for filtering. R1, R2, and R3 also contribute to automatic risk."},
   {key: "tenure_months", label: "Tenure (months)", source: "tenure", help: "Whole months since signup. Used to compare newer and longer-tenured customers."},
-  {key: "segment", label: "Plan or segment", source: "custcat", help: "A plan, tier, or customer category. The planner can target this group."},
+  {key: "segment", label: "Plan or segment", source: "custcat", help: "Any plan name works for targeting. Benchmark codes C1–C4 also contribute to automatic risk."},
   {key: "internet_service", label: "Internet service", source: "internet", help: "Yes or no. Lets you compare or filter customers by internet service.", choices: ["Yes", "No"]},
   {key: "electronic_billing", label: "Electronic billing", source: "ebill", help: "Yes or no. Lets you filter by electronic billing enrollment.", choices: ["Yes", "No"]},
-  {key: "churn", label: "Observed churn", source: "churn", help: "Yes if the customer left, no if they stayed. For historical analysis. Leave blank if unknown.", choices: ["Yes", "No"]},
-  {key: "risk_score", label: "Risk score", help: "Your existing score from 0–1, or a percentage such as 65%. The planner can rank accounts by this input."}
+  {key: "churn", label: "Observed churn", source: "churn", help: "Yes if the customer left, no if they stayed. For historical analysis. Leave blank if unknown.", choices: ["Yes", "No"]}
 ];
 const headers = fields.map((field) => field.key);
+const scoreHeader = "benchmark_risk_score";
 const filterSpecs = [
   {key: "region", label: "Region"},
   {key: "tenure_band", label: "Tenure band"},
@@ -48,7 +48,6 @@ function addField(field) {
     }
   }
   input.required = field.key === "customer_id";
-  if (field.key === "risk_score") input.placeholder = "e.g. 0.65 or 65%";
   label.append(input);
   $("entry-fields").append(label);
 
@@ -70,6 +69,10 @@ function addField(field) {
 }
 
 fields.forEach(addField);
+const riskHeading = document.createElement("th");
+riskHeading.scope = "col";
+riskHeading.textContent = "Estimated risk";
+$("table-head").append(riskHeading);
 const operations = document.createElement("th");
 operations.scope = "col";
 operations.textContent = "Actions";
@@ -105,13 +108,25 @@ function normalize(values) {
     }
     record.tenure_months = String(tenure);
   }
-  if (record.risk_score !== "") {
-    const score = scoreValue(record.risk_score);
-    if (score === null) throw new Error("Risk score must be 0–1 or a percentage followed by %.");
-    record.risk_score = String(score);
-  }
+  record.risk = benchmarkScore(record);
   return record;
 }
+
+function displayRisk({score}) {
+  return score === null ? "—" : (score * 100).toFixed(1) + " / 100";
+}
+
+function previewRisk() {
+  const inputs = Object.fromEntries(headers.map((key) => [key, $("entry-" + key).value]));
+  const risk = benchmarkScore(inputs);
+  $("risk-preview").textContent = displayRisk(risk);
+  $("risk-inputs").textContent = risk.used
+    ? risk.used + " of " + riskFields.length + " model inputs used · ranking score"
+    : "Enter tenure, service status, or a recognized region or plan code to estimate risk.";
+}
+
+$("customer-form").addEventListener("input", previewRisk);
+$("risk-sort").addEventListener("change", () => { page = 0; renderRows(); });
 
 function filteredValue(record, key) {
   if (key !== "tenure_band") return record[key];
@@ -139,6 +154,9 @@ function updateFilters() {
 function renderRows() {
   const filters = filterSpecs.map(({key}) => [key, $("filter-" + key).value]).filter(([, value]) => value);
   visible = [...records.values()].filter((record) => filters.every(([key, value]) => filteredValue(record, key) === value));
+  if ($("risk-sort").value !== "entry") {
+    visible.sort((left, right) => (right.risk.score ?? -1) - (left.risk.score ?? -1));
+  }
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   page = Math.min(page, pageCount - 1);
   const pageRows = visible.slice(page * pageSize, (page + 1) * pageSize);
@@ -160,6 +178,9 @@ function renderRows() {
       cell.textContent = value || "—";
       if (value) cell.title = value;
     }
+    const risk = row.insertCell();
+    risk.textContent = displayRisk(record.risk);
+    risk.title = record.risk.used ? record.risk.used + " model inputs used" : "No usable predictor";
     const actions = row.insertCell();
     for (const [name, action] of [["Edit", editRecord], ["Remove", removeRecord]]) {
       const button = document.createElement("button");
@@ -180,6 +201,7 @@ function resetEntry() {
   $("entry-title").textContent = "Add a customer";
   $("save-customer").textContent = "Add customer";
   $("cancel-edit").hidden = true;
+  previewRisk();
 }
 
 function editRecord(id) {
@@ -189,6 +211,7 @@ function editRecord(id) {
   $("entry-title").textContent = "Edit customer";
   $("save-customer").textContent = "Save changes";
   $("cancel-edit").hidden = false;
+  previewRisk();
   notice("entry-status", "Editing " + id + ".");
   $("entry-customer_id").focus();
 }
@@ -285,7 +308,7 @@ $("benchmark").addEventListener("click", async () => {
     const response = await fetch("CutomerChurnData.csv");
     if (!response.ok) throw new Error("The benchmark couldn’t load. Try again from the published site.");
     const count = convertImport(parseCsv(await response.text()), true);
-    notice("import-status", "Added " + count.toLocaleString() + " distinct benchmark records. Risk scores are blank.");
+    notice("import-status", "Added " + count.toLocaleString() + " distinct benchmark records and estimated their churn risk.");
   } catch (error) {
     notice("import-status", error instanceof TypeError
       ? "Open the published site to load the benchmark sample, or import a CSV with the preset headers."
@@ -299,9 +322,14 @@ function valuesFor(record) {
   return headers.map((key) => record[key]);
 }
 
+function exportDataset(filename, list) {
+  const rows = list.map((record) => [...valuesFor(record), record.risk.score ?? ""]);
+  downloadCsv(filename, [...headers, scoreHeader], rows);
+}
+
 $("template").addEventListener("click", () => downloadCsv("customer-dataset-template.csv", headers, []));
-$("export-all").addEventListener("click", () => downloadCsv("customer-dataset.csv", headers, [...records.values()].map(valuesFor)));
-$("export-filtered").addEventListener("click", () => downloadCsv("customer-dataset-filtered.csv", headers, visible.map(valuesFor)));
+$("export-all").addEventListener("click", () => exportDataset("customer-dataset.csv", [...records.values()]));
+$("export-filtered").addEventListener("click", () => exportDataset("customer-dataset-filtered.csv", visible));
 $("send-to-planner").addEventListener("click", () => {
   try {
     const rows = [...records.values()].map(valuesFor);
@@ -326,6 +354,7 @@ function restoreDraft() {
 }
 restoreDraft();
 updateFilters();
+previewRisk();
 window.addEventListener("pageshow", (event) => {
   if (!event.persisted) return;
   try {

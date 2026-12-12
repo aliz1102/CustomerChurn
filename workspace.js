@@ -6,15 +6,15 @@ const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"})
 const rate = (ratio) => (ratio * 100).toFixed(1) + "%";
 const text = (id, value) => { el(id).textContent = value; };
 const example = [
-  "account_id,segment,churn,risk_score",
-  "AC-001,Monthly,yes,0.82",
-  "AC-002,Annual,no,0.62",
-  "AC-003,Monthly,yes,0.76",
-  "AC-004,Annual,no,0.18",
-  "AC-005,Monthly,no,0.39",
-  "AC-006,Monthly,yes,0.24",
-  "AC-007,Annual,no,0.11",
-  "AC-008,Monthly,no,0.54"
+  "account_id,segment,churn,tenure_months,region,internet_service,electronic_billing",
+  "AC-001,Monthly,yes,3,R2,Yes,Yes",
+  "AC-002,Annual,no,44,R1,Yes,No",
+  "AC-003,Monthly,yes,8,R2,Yes,Yes",
+  "AC-004,Annual,no,56,R3,No,No",
+  "AC-005,Monthly,no,29,R3,No,Yes",
+  "AC-006,Monthly,yes,19,R2,Yes,No",
+  "AC-007,Annual,no,60,R1,No,No",
+  "AC-008,Monthly,no,13,R1,Yes,Yes"
 ].join("\n");
 
 const aliases = {
@@ -29,22 +29,26 @@ let loadNumber = 0;
 let targetMapping = null;
 
 function setDataset(payload, name, isExample = false) {
-  dataset = payload;
+  const modelColumns = riskColumns(payload.headers);
+  const modelScores = payload.records.map((row) => scoreFromRow(row.values, modelColumns));
+  const canScore = modelScores.some((score) => score !== null);
+  dataset = {...payload, modelScores};
   for (const [id, names] of Object.entries(aliases)) {
     const field = el(id);
     field.replaceChildren(new Option("None", ""));
+    if (id === "risk" && canScore) field.add(new Option("Automatic benchmark model", "auto"));
     payload.headers.forEach((header, index) => field.add(new Option(header, String(index))));
     const simplified = payload.headers.map((header) => header.toLowerCase().replace(/[^a-z0-9]/g, ""));
     const match = names.map((name) => simplified.indexOf(name)).find((index) =>
       index >= 0 && payload.records.some((row) => id === "risk"
         ? scoreValue(row.values[index]) !== null : Boolean(row.values[index])));
-    field.value = match === undefined ? "" : String(match);
+    field.value = match === undefined ? (id === "risk" && canScore ? "auto" : "") : String(match);
   }
   targetMapping = null;
   el("basis").value = isExample ? "observed" : "manual";
   el("assumed").value = "";
   el("limit").value = "";
-  el("cutoff").value = "50";
+  el("cutoff").value = el("risk").value === "auto" ? "0" : "50";
   el("analysis").hidden = false;
   el("clear").hidden = false;
   el("status").classList.remove("error");
@@ -206,6 +210,27 @@ function updateTarget(column, rows) {
   target.disabled = column === "" || names.length === 0;
 }
 
+function renderRanking(ranking, selection, autoScore, hasRisk) {
+  el("rank-table").hidden = ranking.length === 0;
+  const source = autoScore ? "Benchmark model ranking scores." : "Scores from the column you mapped.";
+  text("rank-note", ranking.length
+    ? "Showing " + Math.min(20, ranking.length) + " of " + int.format(ranking.length) +
+      " scored accounts in the chosen segment. " + source
+    : hasRisk ? "No accounts in this segment have usable scores." : "Choose a risk source or upload recognized customer fields to rank accounts.");
+  const selected = new Set(selection);
+  el("rank-rows").replaceChildren(...ranking.slice(0, 20).map((account) => {
+    const row = document.createElement("tr");
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = account.id || "Row " + account.line;
+    row.append(label);
+    for (const value of [account.segment ?? "—", (account.score * 100).toFixed(1) + " / 100", selected.has(account) ? "Yes" : "No"]) {
+      row.insertCell().textContent = value;
+    }
+    return row;
+  }));
+}
+
 function render() {
   if (!dataset) return;
   const columns = Object.fromEntries(Object.keys(aliases).map((id) => [id, el(id).value]));
@@ -219,10 +244,16 @@ function render() {
     return;
   }
 
-  const rows = dataset.records.map(({values, line}) => ({
+  const autoScore = columns.risk === "auto";
+  const basisField = el("basis");
+  for (const option of basisField.options) {
+    if (option.value === "probability") option.disabled = autoScore;
+  }
+  if (autoScore && basisField.value === "probability") basisField.value = "manual";
+  const rows = dataset.records.map(({values, line}, index) => ({
     line, id: values[columns.account] || "",
     outcome: outcomeValue(values[columns.outcome]),
-    score: scoreValue(values[columns.risk]),
+    score: autoScore ? dataset.modelScores[index] : scoreValue(values[columns.risk]),
     segment: values[columns.segment] || null
   }));
   updateTarget(columns.segment, rows);
@@ -236,9 +267,9 @@ function render() {
   const cutoff = numberInput("cutoff");
   const limit = numberInput("limit");
   const invalidSelection = hasRisk && (cutoff === null || !el("limit").validity.valid);
-  let selectionError = invalidSelection ? "Enter a cutoff from 0% to 100% and a nonnegative whole contact limit." : "";
-  const eligible = hasRisk ? pool.filter((row) => row.score !== null && row.score >= cutoff / 100) : pool;
-  if (hasRisk) eligible.sort((a, b) => b.score - a.score || a.line - b.line);
+  let selectionError = invalidSelection ? "Enter a cutoff from 0 to 100 and a nonnegative whole contact limit." : "";
+  const ranking = pool.filter((row) => row.score !== null).sort((a, b) => b.score - a.score || a.line - b.line);
+  const eligible = hasRisk ? ranking.filter((row) => row.score >= cutoff / 100) : pool;
   contacts = invalidSelection ? [] : hasRisk && limit !== null ? eligible.slice(0, limit) : eligible;
 
   const contactIds = contacts.map((row) => row.id).filter(Boolean);
@@ -248,16 +279,19 @@ function render() {
   }
 
   text("row-count", int.format(rows.length));
-  text("scored", hasRisk ? int.format(scoredRows.length) + " with valid scores" : "No risk score mapped");
+  text("scored", hasRisk ? int.format(scoredRows.length) + (autoScore ? " scored automatically" : " with valid scores") : "No risk score mapped");
   text("observed", known.known ? rate(known.churned / known.known) : "—");
   text("observed-detail", columns.outcome !== "" ? known.churned + " churned · " + known.known + " known outcomes" : "No churn outcome mapped");
   text("selected", selectionError ? "—" : int.format(contacts.length));
   text("selected-detail", selectionError ? "Check the campaign settings" : rate(contacts.length / rows.length) + " of uploaded accounts");
   text("selection-note", hasRisk
-    ? int.format(rows.length - scoredRows.length) + " rows excluded for missing or invalid scores. Ties follow file order."
+    ? int.format(rows.length - scoredRows.length) + (autoScore
+      ? " rows lack a recognized model input. Use the scores for ranking and enter your own campaign churn assumption or use historical outcomes."
+      : " rows excluded for missing or invalid scores. Ties follow file order.")
     : "With no risk score mapped, the scenario includes every account in the chosen segment scope.");
   renderProjection(contacts, el("basis").value, selectionError);
   renderGroups(rows, contacts, columns.segment !== "");
+  renderRanking(ranking, contacts, autoScore, hasRisk);
   el("download").disabled = contacts.length === 0;
 }
 
@@ -282,4 +316,5 @@ function useBuilderRecords() {
   }
 }
 useBuilderRecords();
+
 

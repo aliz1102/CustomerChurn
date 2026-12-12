@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="workspace.css">
 <link rel="stylesheet" href="builder.css">
 <script defer src="csv-tools.js"></script>
+<script defer src="risk-model.js"></script>
+<script defer src="risk-score.js"></script>
 <script defer src="builder.js"></script>
 </head>
 <body>
@@ -17,7 +19,7 @@
 </div></header>
 <main class="shell">
   <section class="intro"><div><p class="eyebrow">CUSTOMER DATA</p><h1>Build a customer dataset</h1>
-  <p class="lede">Enter customers one at a time, import a CSV, or load the benchmark. Filter your records before planning outreach.</p></div></section>
+  <p class="lede">Enter or import customer records, see estimated churn risk, and filter your list before planning outreach.</p></div></section>
   <section class="card import" aria-labelledby="start-title">
     <div class="card-head"><div><h2 id="start-title">Start with your data</h2>
     <p>Records stay in this tab. Download a copy to save your work before leaving.</p></div>
@@ -35,6 +37,9 @@
       <p>Customer ID is required. Leave fields blank when you don’t have the information.</p>
       <form id="customer-form">
         <div class="entry-fields" id="entry-fields"></div>
+        <div class="result risk-preview" aria-live="polite">
+          <span>Estimated churn risk</span><strong id="risk-preview">—</strong><small id="risk-inputs"></small>
+        </div>
         <div class="entry-actions"><button type="submit" id="save-customer" class="primary">Add customer</button>
         <button type="button" id="cancel-edit" class="secondary" hidden>Cancel edit</button></div>
         <p id="entry-status" role="status"></p>
@@ -44,6 +49,10 @@
       <h2 id="guide-title">What each field does</h2>
       <p>For CSV imports, use the names shown below. Column order can vary. Only <code>customer_id</code> is required.</p>
       <dl id="field-guide"></dl>
+      <details class="risk-method"><summary>How the risk score works</summary>
+        <p>Logistic regression ranks accounts using tenure, internet, electronic billing, and recognized benchmark codes for region (R1–R3) and plan (C1–C4). A blank or unrecognized field contributes the benchmark average for that field. At least one usable predictor is needed.</p>
+        <p>The ranking score runs from 0 to 100. It was evaluated on five held-out folds of 500 distinct benchmark records (ROC AUC 0.774). It has no independent validation on other datasets. Observed churn is used to train and evaluate the model, never to score a customer.</p>
+      </details>
     </section>
   </div>
   <section class="card dataset-panel" aria-labelledby="dataset-title">
@@ -53,6 +62,9 @@
         <button type="button" id="send-to-planner" class="primary">Plan for filtered records</button></div>
     </div>
     <div id="filter-fields" class="filter-fields"></div>
+    <label class="risk-sort">Sort records<select id="risk-sort">
+      <option value="risk">Highest estimated risk</option><option value="entry">Entry order</option>
+    </select></label>
     <p id="table-status" role="status"></p>
     <div class="table-wrap" id="dataset-table" hidden><table aria-label="Customers matching the filters">
       <thead><tr id="table-head"></tr></thead><tbody id="customer-rows"></tbody>
@@ -65,4 +77,5 @@
 <footer class="shell footer"><span>Alice Nguyen</span><a href="workspace.html">Retention planner</a></footer>
 </body>
 </html>
+
 
